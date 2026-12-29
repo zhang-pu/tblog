@@ -8,6 +8,7 @@ require_once INCLUDE_PATH . 'function.post.php';
 require_once INCLUDE_PATH . 'function.category.php';
 
 auth_check();
+$site_name = get_setting('site_name', 'ZhangPu Blog');
 
 // Pagination
 $page = max(1, intval($_GET['page'] ?? 1));
@@ -22,31 +23,38 @@ $edit_post = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
 
+    $raw_slug = trim($_POST['slug'] ?? '');
+    $clean_slug = sanitize_slug($raw_slug);
     $data = [
         'title' => trim($_POST['title'] ?? ''),
         'content' => trim($_POST['content'] ?? ''),
-        'excerpt' => trim($_POST['excerpt'] ?? ''),
-        'slug' => trim($_POST['slug'] ?? '') ?: generate_slug($_POST['title'] ?? ''),
+        'slug' => $clean_slug !== '' ? $clean_slug : generate_slug($_POST['title'] ?? ''),
         'category_id' => intval($_POST['category_id'] ?? 1),
-        'template' => $_POST['template'] ?? 'flow',
-        'status' => $_POST['status'] ?? 'published'
+        'template' => 'flow',
+        'status' => $_POST['status'] ?? 'published',
+        'cover' => '',
+        'tags' => ''
     ];
 
     // Sanitize rich-text content to prevent XSS
     $data['content'] = sanitize_html($data['content']);
+    // 自动从正文前 50 字生成摘要
+    $plain = trim(preg_replace('/\s+/', ' ', strip_tags($data['content'])));
+    $data['excerpt'] = mb_substr($plain, 0, 50, 'UTF-8');
+    if (mb_strlen($plain, 'UTF-8') > 50) $data['excerpt'] .= '...';
 
     if (empty($data['title']) || empty($data['content'])) {
         $message = '<div class="error">标题和内容不能为空</div>';
     } else {
         // Check slug uniqueness (only if slug changed or new post)
-        $existing = [];
+        $existing = null;
         if (!empty($_POST['id'])) {
-            $existing = get_post_by_id(intval($_POST['id'])) ?? [];
+            $existing = get_post_by_id(intval($_POST['id']));
         }
         $slug_check = $data['slug'];
         $db = get_db();
-        $exclude_id = $existing['id'] ?? 0;
         $stmt = $db->prepare("SELECT id FROM posts WHERE slug = ? AND deleted_at IS NULL AND id != ?");
+        $exclude_id = $existing['id'] ?? 0;
         $stmt->bind_param('si', $slug_check, $exclude_id);
         $stmt->execute();
         $res = $stmt->get_result();
@@ -65,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if (!empty($_GET['edit'])) {
-    $edit_post = get_post_by_id(intval($_GET['edit'])) ?? [];
+    $edit_post = get_post_by_id(intval($_GET['edit']));
 }
 
 if (!empty($_GET['delete'])) {
@@ -81,7 +89,7 @@ $categories = get_categories();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>文章管理 - ZhangPu Blog</title>
+    <title>文章管理 - <?php echo e($site_name); ?></title>
     <link rel="stylesheet" href="assets/admin.css">
     <style>
     .editor-wrap { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
@@ -135,16 +143,17 @@ $categories = get_categories();
 <body>
     <div class="admin-container">
         <aside class="sidebar">
-            <div class="logo">🌿 ZhangPu Blog</div>
+            <div class="logo">🌿 <?php echo e($site_name); ?></div>
             <nav>
                 <a href="index.php">📊 概览</a>
                 <a href="post.php" class="active">📝 文章管理</a>
                 <a href="category.php">📁 分类管理</a>
                 <a href="comment.php">💬 评论管理</a>
                 <a href="settings.php">⚙️ 设置</a>
+                <a href="themes.php">🎨 外观</a>
                 <a href="logout.php">🚪 退出</a>
-                <a href="../">👁️ 查看博客</a>
-            </nav>
+                <a href="../" target="_blank" rel="noopener">👁️ 查看博客 ↗</a>
+</nav>
         </aside>
         <main class="content">
             <div class="back-link">
@@ -180,18 +189,6 @@ $categories = get_categories();
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="form-group">
-                        <label for="template">模板</label>
-                        <select name="template" id="template">
-                            <option value="flow" <?php echo ($edit_post['template'] ?? 'flow') === 'flow' ? 'selected' : ''; ?>>Flow (浅色)</option>
-                            <option value="magine" <?php echo ($edit_post['template'] ?? '') === 'magine' ? 'selected' : ''; ?>>Magine (深色)</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="excerpt">摘要</label>
-                    <textarea name="excerpt" id="excerpt" rows="2"><?php echo e($edit_post['excerpt'] ?? ''); ?></textarea>
                 </div>
 
                 <div class="form-group">
@@ -230,6 +227,7 @@ $categories = get_categories();
                         </div>
 
                         <div id="editor" contenteditable="true" oninput="updateCount()"><?php echo $edit_post['content'] ?? ''; ?></div>
+                        <input type="file" id="imageUploader" accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml" style="display:none;">
 
                         <div class="footer-bar">
                             <span>字数：<span class="word-count"><span id="charCount">0</span> 字</span></span>
@@ -238,21 +236,18 @@ $categories = get_categories();
                     <input type="hidden" name="content" id="content" value="<?php echo e($edit_post['content'] ?? ''); ?>">
                 </div>
 
-                <div class="status-toggle">
-                    <label>
-                        <input type="radio" name="status" value="draft" <?php echo ($edit_post['status'] ?? 'published') === 'draft' ? 'checked' : ''; ?>>
-                        草稿
-                    </label>
-                    <label>
-                        <input type="radio" name="status" value="published" <?php echo ($edit_post['status'] ?? 'published') === 'published' ? 'checked' : ''; ?>>
-                        发布
-                    </label>
-                </div>
-
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">保存</button>
+                <div class="form-actions" style="display:flex;gap:10px;">
+                    <button type="submit" class="btn btn-primary" onclick="return setStatus('published')">发文章</button>
+                    <button type="submit" class="btn" onclick="return setStatus('draft')">存草稿</button>
                     <a href="post.php" class="btn">取消</a>
+                    <input type="hidden" name="status" id="statusField" value="<?php echo $edit_post['status'] ?? 'published'; ?>">
                 </div>
+                <script>
+                function setStatus(s) {
+                    document.getElementById('statusField').value = s;
+                    return true;
+                }
+                </script>
             </form>
             <?php else: ?>
             <h1>文章管理 <small style="font-size:14px;color:#888;">(共 <?php echo $total; ?> 篇)</small></h1>
@@ -279,7 +274,7 @@ $categories = get_categories();
                         <td><?php echo date('Y-m-d', strtotime($post['created_at'])); ?></td>
                         <td>
                             <a href="?edit=<?php echo $post['id']; ?>" class="btn btn-sm">编辑</a>
-                            <a href="../post/<?php echo e($post['slug']); ?>" target="_blank" class="btn btn-sm btn-link">查看</a>
+                            <a href="../post/<?php echo slug_url($post['slug']); ?>" target="_blank" class="btn btn-sm btn-link">查看</a>
                             <a href="?delete=<?php echo $post['id']; ?>&csrf_token=<?php echo csrf_token(); ?>" class="btn btn-sm btn-danger" onclick="return confirm('确定要删除吗?')">删除</a>
                         </td>
                     </tr>
@@ -354,9 +349,45 @@ $categories = get_categories();
     }
 
     function insertImage() {
-        const url = prompt('输入图片链接地址：', 'https://');
-        if (url) execCmd('insertImage', url);
+        document.getElementById('imageUploader').click();
     }
+    
+    // 真实图片上传（TBlog 1.1.1+）
+    document.getElementById('imageUploader').addEventListener('change', async function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        // 限制 5MB
+        if (file.size > 5 * 1024 * 1024) {
+            alert('图片不能超过 5MB');
+            e.target.value = '';
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        const btn = document.querySelector('button[onclick="insertImage()"]');
+        const origHTML = btn.innerHTML;
+        btn.innerHTML = '⏳';
+        btn.disabled = true;
+        
+        try {
+            const resp = await fetch('/admin/upload.php', { method: 'POST', body: formData });
+            const data = await resp.json();
+            if (data.success) {
+                execCmd('insertImage', data.url);
+            } else {
+                alert('上传失败：' + (data.error || '未知错误'));
+            }
+        } catch (err) {
+            alert('上传错误：' + err.message);
+        } finally {
+            btn.innerHTML = origHTML;
+            btn.disabled = false;
+            e.target.value = '';  // 允许重传同名文件
+        }
+    });
 
     function updateCount() {
         const text = editor.innerText.replace(/\s/g, '');

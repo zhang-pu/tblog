@@ -559,3 +559,81 @@ a:hover {
         grid-template-columns: 1fr;
     }
 }
+
+/* ============================================================
+   Sidebar - Random Posts Widget
+   ============================================================ */
+.random-post-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: random;
+}
+
+.random-post-list li {
+    counter-increment: random;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--border);
+    line-height: 1.6;
+}
+
+.random-post-list li:last-child {
+    border-bottom: none;
+}
+
+.random-post-list li a {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-decoration: none;
+    color: var(--text);
+    transition: color 0.2s;
+}
+
+.random-post-list li a:hover {
+    color: var(--accent);
+}
+
+.random-post-list li a::before {
+    content: counter(random);
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
+    text-align: center;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 700;
+    margin-right: 8px;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.random-post-list li a {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.random-title {
+    flex: 1;
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.5;
+}
+
+.random-cat {
+    display: inline-block;
+    padding: 1px 6px;
+    background: var(--bg);
+    color: var(--text-secondary);
+    border-radius: 3px;
+    font-size: 11px;
+    margin-left: 4px;
+    flex-shrink: 0;
+}
+
+.random-post-list li a:hover .random-title {
+    color: var(--accent);
+}

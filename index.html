@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zhang Pu — Indie Developer & Open Source Maintainer</title>
+<meta name="description" content="Zhang Pu (zhangpu) — Indie developer building lightweight Linux server tools and open-source blog systems. Creator of TPanel and TBlog.">
+<meta name="keywords" content="Zhang Pu, zhangpu, indie developer, TPanel, TBlog, open source, Linux server panel, emlog theme">
+<meta name="author" content="Zhang Pu">
+<meta property="og:title" content="Zhang Pu — Indie Developer">
+<meta property="og:description" content="Lightweight Linux server tools and open-source blog systems. Creator of TPanel and TBlog.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zhangpu.cc">
+<link rel="canonical" href="https://zhangpu.cc/en/">
+<link rel="alternate" hreflang="zh-CN" href="https://zpbk.cn">
+<link rel="alternate" hreflang="en" href="https://zhangpu.cc/en/">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0f;
+    --bg-soft: #13131a;
+    --bg-card: #1a1a24;
+    --border: #2a2a36;
+    --text: #e4e4eb;
+    --text-soft: #9494a8;
+    --text-dim: #6b6b7d;
+    --primary: #a78bfa;
+    --primary-bright: #c4b5fd;
+    --primary-dim: rgba(167, 139, 250, 0.12);
+    --accent: #38bdf8;
+    --green: #10b981;
+    --radius: 14px;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: 
+      radial-gradient(ellipse 800px 600px at 20% 0%, rgba(167, 139, 250, 0.08), transparent 60%),
+      radial-gradient(ellipse 600px 500px at 80% 100%, rgba(56, 189, 248, 0.05), transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Nav */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    margin-bottom: 80px;
+  }
+  .logo {
+    font-family: 'JetBrains Mono', 'SF Mono', Monaco, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--primary); }
+  .nav-links {
+    display: flex;
+    gap: 28px;
+    align-items: center;
+  }
+  .nav-links a {
+    color: var(--text-soft);
+    text-decoration: none;
+    font-size: 14px;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+  .nav-links .btn {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    transition: all 0.2s;
+  }
+  .nav-links .btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  /* Hero */
+  .hero {
+    text-align: center;
+    padding: 40px 0 60px;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    background: var(--primary-dim);
+    border: 1px solid rgba(167, 139, 250, 0.2);
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--primary);
+    font-weight: 500;
+    margin-bottom: 24px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .hero-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--primary);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  h1 {
+    font-size: 48px;
+    font-weight: 700;
+    letter-spacing: -1.5px;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, var(--text) 0%, var(--primary-bright) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-tagline {
+    font-size: 20px;
+    color: var(--text-soft);
+    margin-bottom: 32px;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .hero-cta {
+    display: inline-flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .btn-primary, .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: #0a0a0f;
+  }
+  .btn-primary:hover {
+    background: var(--primary-bright);
+    transform: translateY(-1px);
+  }
+  .btn-secondary {
+    background: transparent;
+    color: var(--text);
+    border-color: var(--border);
+  }
+  .btn-secondary:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  /* Section */
+  section {
+    margin: 80px 0;
+  }
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.8px;
+    margin-bottom: 16px;
+  }
+  .section-desc {
+    font-size: 16px;
+    color: var(--text-soft);
+    max-width: 600px;
+    margin-bottom: 32px;
+  }
+
+  /* Projects */
+  .projects {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .project-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    transition: all 0.25s;
+    text-decoration: none;
+    color: inherit;
+    display: block;
+  }
+  .project-card:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(167, 139, 250, 0.12);
+  }
+  .project-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .project-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .project-icon {
+    font-size: 24px;
+  }
+  .project-stack {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .project-desc {
+    color: var(--text-soft);
+    font-size: 15px;
+    margin-bottom: 16px;
+  }
+  .project-features {
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 16px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: var(--text-soft);
+  }
+  .project-features li::before {
+    content: '✓ ';
+    color: var(--green);
+    margin-right: 4px;
+  }
+  .project-link {
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .project-link::after {
+    content: '→';
+    transition: transform 0.2s;
+  }
+  .project-card:hover .project-link::after {
+    transform: translateX(3px);
+  }
+
+  /* About */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+  .about-text p {
+    color: var(--text-soft);
+    font-size: 15px;
+    margin-bottom: 16px;
+  }
+  .about-text strong { color: var(--text); }
+  .about-stats {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label {
+    color: var(--text-soft);
+    font-size: 14px;
+  }
+  .stat-value {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--primary);
+    font-size: 14px;
+  }
+
+  /* Connect */
+  .connect-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .connect-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.2s;
+  }
+  .connect-card:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+  }
+  .connect-icon {
+    font-size: 22px;
+    width: 40px;
+    text-align: center;
+  }
+  .connect-info {
+    flex: 1;
+  }
+  .connect-name {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .connect-detail {
+    font-size: 13px;
+    color: var(--text-soft);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Footer */
+  footer {
+    margin-top: 100px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    color: var(--text-soft);
+    font-size: 13px;
+  }
+  footer a {
+    color: var(--text-soft);
+    text-decoration: none;
+  }
+  footer a:hover { color: var(--primary); }
+
+  @media (max-width: 640px) {
+    .container { padding: 20px 20px 60px; }
+    nav { margin-bottom: 50px; }
+    .nav-links { gap: 16px; }
+    .nav-links a:not(.btn) { display: none; }
+    h1 { font-size: 36px; }
+    .hero-tagline { font-size: 17px; }
+    .section-title { font-size: 26px; }
+    .about-grid { grid-template-columns: 1fr; gap: 28px; }
+    .project-features { grid-template-columns: 1fr; }
+    .connect-grid { grid-template-columns: 1fr; }
+    section { margin: 60px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <nav>
+    <a href="https://zhangpu.cc/en/" class="logo">zhangpu<span>.cc</span></a>
+    <div class="nav-links">
+      <a href="#projects">Projects</a>
+      <a href="#about">About</a>
+      <a href="#connect">Connect</a>
+      <a href="https://zhangpu.dev" target="_blank" class="btn">zhangpu.dev</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-badge">Indie developer · Open source</div>
+    <h1>Hi, I'm Zhang Pu.</h1>
+    <p class="hero-tagline">
+      I build lightweight, self-hosted tools for developers who value simplicity over bloat.
+      Linux server panels. Blog systems. Things that just work.
+    </p>
+    <div class="hero-cta">
+      <a href="#projects" class="btn-primary">View my projects →</a>
+      <a href="https://github.com/zhang-pu" target="_blank" class="btn-secondary">GitHub profile</a>
+    </div>
+  </section>
+
+  <section id="projects">
+    <div class="section-label">// Open source projects</div>
+    <h2 class="section-title">What I've built</h2>
+    <p class="section-desc">
+      Two production-grade projects, both used daily on real servers.
+      Written in Python and PHP, single-binary deployment, no vendor lock-in.
+    </p>
+
+    <div class="projects">
+      <a href="https://tpanel.cn" target="_blank" class="project-card">
+        <div class="project-header">
+          <div class="project-title">
+            <span class="project-icon">🛠️</span>
+            TPanel
+          </div>
+          <span class="project-stack">Python · Flask · SQLite</span>
+        </div>
+        <p class="project-desc">
+          A lightweight Linux server management panel — website hosting, SSL,
+          databases, file management, and security hardening, all through a clean
+          web UI. One-line install. No bloat, no upsells.
+        </p>
+        <ul class="project-features">
+          <li>One-line install via install.sh</li>
+          <li>Free Let's Encrypt SSL auto-renewal</li>
+          <li>Multi-PHP version support (7.4 / 8.2)</li>
+          <li>phpMyAdmin + MySQL/MariaDB integration</li>
+          <li>Online upgrade with auto-rollback</li>
+          <li>Admin-mode arbitrary directory browsing</li>
+        </ul>
+        <span class="project-link">Visit tpanel.cn</span>
+      </a>
+
+      <a href="https://tblog.cn" target="_blank" class="project-card">
+        <div class="project-header">
+          <div class="project-title">
+            <span class="project-icon">📝</span>
+            TBlog
+          </div>
+          <span class="project-stack">PHP · MySQL · emlog</span>
+        </div>
+        <p class="project-desc">
+          A clean, fast, mobile-friendly blog theme for emlog Pro. Designed
+          for writers who want to focus on content, not configuration. Two
+          themes included (Flow + Magine), full Markdown support, mobile
+          admin panel.
+        </p>
+        <ul class="project-features">
+          <li>Two themes: Flow (minimal) + Magine (magazine)</li>
+          <li>Full Markdown editor with code highlighting</li>
+          <li>Mobile-optimized admin panel</li>
+          <li>XSS / CSRF protection + bcrypt auth</li>
+          <li>One-click import from stock emlog</li>
+          <li>MIT licensed, free forever</li>
+        </ul>
+        <span class="project-link">Visit tblog.cn</span>
+      </a>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="section-label">// About</div>
+    <h2 class="section-title">The person behind the code</h2>
+    <div class="about-grid">
+      <div class="about-text">
+        <p>
+          I'm <strong>Zhang Pu</strong>, an indie developer based in China.
+          I maintain a personal infrastructure of 5+ servers across multiple
+          providers, and I build tools to scratch my own itches.
+        </p>
+        <p>
+          Everything I release is <strong>open source, self-hosted, and free</strong>.
+          No SaaS, no tracking, no phone-home. If you want a feature, you can
+          either wait for me to build it or fork the repo.
+        </p>
+        <p>
+          I write in Chinese on <a href="https://zhangpu.blog" target="_blank" style="color:var(--primary);">zhangpu.blog</a>
+          and English here. You can find my full project list on
+          <a href="https://zhangpu.dev" target="_blank" style="color:var(--primary);">zhangpu.dev</a>.
+        </p>
+      </div>
+      <div class="about-stats">
+        <div class="stat-row">
+          <span class="stat-label">Maintained projects</span>
+          <span class="stat-value">2</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Active domains</span>
+          <span class="stat-value">9+</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Servers running</span>
+          <span class="stat-value">5</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Latest release</span>
+          <span class="stat-value">v1.3.45</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">License</span>
+          <span class="stat-value">MIT</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="connect">
+    <div class="section-label">// Get in touch</div>
+    <h2 class="section-title">Find me elsewhere</h2>
+    <p class="section-desc">
+      GitHub is the best place to file issues, propose features, or just say hi.
+      I read everything, even if I don't reply to every email.
+    </p>
+    <div class="connect-grid">
+      <a href="https://github.com/zhang-pu" target="_blank" class="connect-card">
+        <div class="connect-icon">💻</div>
+        <div class="connect-info">
+          <div class="connect-name">GitHub</div>
+          <div class="connect-detail">@zhang-pu</div>
+        </div>
+      </a>
+      <a href="https://zhangpu.dev" target="_blank" class="connect-card">
+        <div class="connect-icon">🌐</div>
+        <div class="connect-info">
+          <div class="connect-name">Developer profile</div>
+          <div class="connect-detail">zhangpu.dev</div>
+        </div>
+      </a>
+      <a href="https://zhangpu.blog" target="_blank" class="connect-card">
+        <div class="connect-icon">✍️</div>
+        <div class="connect-info">
+          <div class="connect-name">Blog (中文)</div>
+          <div class="connect-detail">zhangpu.blog</div>
+        </div>
+      </a>
+      <a href="https://tpanel.cn" target="_blank" class="connect-card">
+        <div class="connect-icon">🛠️</div>
+        <div class="connect-info">
+          <div class="connect-name">TPanel homepage</div>
+          <div class="connect-detail">tpanel.cn</div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    <span>© 2026 Zhang Pu · MIT License · Open source forever</span>
+    <span>
+      <a href="https://zhangpu.cc">中文</a> ·
+      <a href="https://github.com/zhang-pu" target="_blank">GitHub</a> ·
+      <a href="https://zhangpu.dev" target="_blank">zhangpu.dev</a>
+    </span>
+    <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-dim);">v1.0</span>
+  </footer>
+</div>
+</body>
+</html>

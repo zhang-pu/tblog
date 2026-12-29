@@ -7,6 +7,7 @@ require_once INCLUDE_PATH . 'function.common.php';
 require_once INCLUDE_PATH . 'function.category.php';
 
 auth_check();
+$site_name = get_setting('site_name', 'ZhangPu Blog');
 
 $message = '';
 $edit_category = null;
@@ -15,14 +16,14 @@ $edit_category = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $data = [
         'name' => trim($_POST['name'] ?? ''),
-        'slug' => trim($_POST['slug'] ?? ''),
+        'slug' => sanitize_slug($_POST['slug'] ?? ''),
         'description' => trim($_POST['description'] ?? ''),
         'parent_id' => intval($_POST['parent_id'] ?? 0),
         'order_num' => intval($_POST['order_num'] ?? 0)
     ];
-    
+
     if (empty($data['name']) || empty($data['slug'])) {
-        $message = '<div class="error">名称和别名不能为空</div>';
+        $message = '<div class="error">名称和别名不能为空（别名只能包含中英文、数字、- 和 _）</div>';
     } else {
         if (!empty($_POST['id'])) {
             update_category(intval($_POST['id']), $data);
@@ -36,11 +37,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Load category for editing
 if (!empty($_GET['edit'])) {
-    $edit_category = get_category_by_id(intval($_GET['edit'])) ?? [];
+    $edit_category = get_category_by_id(intval($_GET['edit']));
 }
 
 // Handle delete
 if (!empty($_GET['delete'])) {
+    csrf_verify('BOTH');
     $count = get_category_count(intval($_GET['delete']));
     if ($count > 0) {
         $message = '<div class="error">该分类下有 ' . $count . ' 篇文章，无法删除</div>';
@@ -58,22 +60,23 @@ $categories = get_categories();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>分类管理 - ZhangPu Blog</title>
+    <title>分类管理 - <?php echo e($site_name); ?></title>
     <link rel="stylesheet" href="assets/admin.css">
 </head>
 <body>
     <div class="admin-container">
         <aside class="sidebar">
-            <div class="logo">🌿 ZhangPu Blog</div>
+            <div class="logo">🌿 <?php echo e($site_name); ?></div>
             <nav>
                 <a href="index.php">📊 概览</a>
                 <a href="post.php">📝 文章管理</a>
                 <a href="category.php" class="active">📁 分类管理</a>
                 <a href="comment.php">💬 评论管理</a>
                 <a href="settings.php">⚙️ 设置</a>
+                <a href="themes.php">🎨 外观</a>
                 <a href="logout.php">🚪 退出</a>
-                <a href="../">👁️ 查看博客</a>
-            </nav>
+                <a href="../" target="_blank" rel="noopener">👁️ 查看博客 ↗</a>
+</nav>
         </aside>
         <main class="content">
             <div class="back-link">
@@ -151,7 +154,7 @@ $categories = get_categories();
                         <td><?php echo $cat['order_num']; ?></td>
                         <td>
                             <a href="?edit=<?php echo $cat['id']; ?>" class="btn btn-sm">编辑</a>
-                            <a href="?delete=<?php echo $cat['id']; ?>" class="btn btn-sm btn-danger" onclick="return confirm('确定要删除吗?')">删除</a>
+                            <a href="?delete=<?php echo $cat['id']; ?>&csrf_token=<?php echo csrf_token(); ?>" class="btn btn-sm btn-danger" onclick="return confirm('确定要删除吗?')">删除</a>
                         </td>
                     </tr>
                     <?php endforeach; ?>

@@ -1,6 +1,4 @@
-# 更新日志
-
-所有版本更新记录均在此文件更新。
+# TBlog v1.3.7 (2026-08-19)
 
 ---
 
@@ -15,79 +13,39 @@
 
 ---
 
-## [v1.2.1] - 2026-06-03
+## 🔄 改进
+- **访问不存在的文章/分类/标签/路径时自动跳转首页**：之前会显示"文章不存在 / 分类不存在 / 标签不存在 / 页面不存在"的白屏文案，现在统一 302 跳转到首页（`redirect_home()`），用户体验更好，也避免搜索引擎抓取到一堆 404 空白页。
+- 覆盖范围：6 个主题（flow / paper / clay / magine / chirp / zhangpu）的 post/category/tag 模板，以及路由器的兜底 404。
+- 后台 404 不变（仍提示"管理员页面不存在"），避免误跳转影响后台使用。
+- 新增全局函数 `redirect_home()`，在 headers 已发送时有 meta refresh + JS 兜底。
 
-### 🐛 Bug 修复
+# TBlog v1.3.6 (2026-08-19)
 
-- ✅ 修复发布/编辑文章时 `mysqli_stmt::bind_param(): Argument #3 cannot be passed by reference` 致命错误
-  - 原因：`bind_param()` 第三个参数传入了表达式 `$existing['id'] ?? 0`，PHP 7.4+ 不允许以引用方式传递表达式
-  - 修复：先赋值到变量 `$exclude_id`，再传给 `bind_param()`
-- ✅ 修复 `get_post_by_id()` 在 ID 不存在时返回 `null`，后续 `$post['xxx']` 触发 PHP 8 warning
-  - 修复：找不到记录时返回空数组 `[]`
-- ✅ 修复 `get_category_by_id()` 同上问题
-- ✅ 修复 `admin/post.php` 编辑文章时 `$edit_post` 未做 null 防御
-- ✅ 修复 `admin/category.php` 编辑分类时 `$edit_category` 未做 null 防御
+## 🐛 Bug 修复
+- **修复后台删除文章提示 "CSRF token mismatch"**：`csrf_verify('BOTH')` 现在会认可查询参数里的 `csrf_token`（GET 链接删除场景）。同时给分类删除按钮补上了 CSRF token（之前分类删除是裸 GET，有安全风险）。
+- **修复 URL 别名带空格/特殊字符时文章/分类/标签 404 的问题**：
+  - 后台保存文章/分类时，别名会经过 `sanitize_slug()` 清理：空白、`%20`、`+`、连续特殊字符统一替换成单个 `-`，首尾 `-` 去掉，ASCII 自动小写。
+  - 路由器收到请求后对路径段做 `rawurldecode()`，老数据库里已经存了带空格别名的文章，访问 `/post/hello%20world` 也能正确匹配。
+  - 所有主题（flow / paper / clay / magine / chirp / zhangpu）输出链接时用 `slug_url()` 做 URL 编码，中文别名 / 带空格别名的链接都不再损坏。
+- 分类别名也走同一套清理逻辑（之前分类同样有这个问题）。
 
-### ✨ 新增
+## 🔧 开发者
+- 新增全局函数 `sanitize_slug($slug)` 和 `slug_url($slug)`（`include/function.common.php`）。
+- `generate_slug()` 重构为基于 `sanitize_slug()`。
 
-- ✅ 新增 `TBLOG_VERSION` 常量（`include/db.php`），统一版本号管理
-- ✅ 管理后台「系统信息」页面新增 TBlog 版本显示
+## ⚠️ 升级说明
+- 升级后不会自动重写数据库里已有的旧别名（比如 `hello world` 这种），但因为路由端加了 `rawurldecode()`，它们现在已经能正常访问。
+- 如果想彻底清理旧别名，可以编辑文章/分类再保存一次，会自动走新的清理逻辑。
 
-### 🔧 改进
+# TBlog v1.3.5 (2026-08-16)
 
-- 防御性编程：`fetch_assoc()` 返回 null 时统一改为返回 `[]`，避免上层调用链产生 warning
+## 🐛 Bug 修复
+- **文章支持 iframe 嵌入**：`include/HTMLPurifier.simple.php` 移除对 iframe 的拦截，加入标签和属性白名单（frameborder / allow / allowfullscreen / loading / referrerpolicy），放行协议相对 URL（`//music.163.com/...`）。网易云/B站/YouTube 等外链播放器可直接粘贴。
+- **在线升级后版本号同步**：升级时除了 `config.php` 也更新 `include/version.php`（v1.3.3+ 版本号存这里）。
 
----
+## ✨ 改进
+- **全站后台网站名称动态化**：登录页、首页、文章/分类/评论/设置/主题页的浏览器标题和侧边栏 logo 都读 `get_setting("site_name")`，改"网站设置"即时生效。
+- **移除授权系统**：彻底删除 `admin/license.php`、授权相关函数（151 行死代码）、侧边栏入口。TBlog 完全免费。
 
-## [v1.2.0] - 2026-05-31
-
-### 定时任务 + 远程备份
-
-- ⏰ 完整的定时任务管理（创建/删除/启用/禁用/立即执行）
-- ✅ Cron 表达式格式验证（分/时/日/月/周五段校验）
-- 💾 远程 rsync 备份（SSH 主机/端口/用户/密钥）
-- 🔗 远程连接测试工具（部署前验证连通性）
-- 📊 备份统计面板（总数/本地大小/远程大小/磁盘占用）
-- 📁 文件管理：浏览/上传/编辑/删除/新建目录/权限显示
-- 🔐 SSL 证书列表（到期天数/状态指示灯）
-- 🔄 SSL 单个续期 + 批量续期
-- 🛡️ 自动漏洞修复（每日凌晨3点执行）
-
----
-
-## [v1.0.0] - 2024-05-31
-
-### 首发版本
-
-- 🚀 完整的博客系统，包含文章发布、分类管理、评论系统
-- 🎨 双主题支持：Flow（浅色）和 Magine（深色）
-- 🔐 安全特性：CSRF 防护、XSS 过滤、bcrypt 密码哈希、评论速率限制
-- 📱 响应式设计，支持移动端访问
-- ✏️ 富文本编辑器，支持 Markdown 快捷键
-- 🛡️ 垃圾评论过滤（蜜罐 + 关键词检测）
-- ⚙️ 安装向导，开箱即用
-
----
-
-## 升级说明
-
-### 从 v1.2.0 升级到 v1.2.1
-
-无破坏性改动，直接覆盖 PHP 文件即可：
-
-```bash
-# 备份
-cp -r /www/wwwroot/your-blog /path/to/backup/your-blog.v1.2.0
-
-# 上传新文件覆盖（保留 config.php）
-unzip -o TBlog_v1.2.1.zip -d /www/wwwroot/your-blog/
-
-# 修复权限
-chown -R www:www /www/wwwroot/your-blog
-```
-
-无需执行 SQL 迁移。
-
----
-
-> 关注 GitHub 仓库获取最新更新：https://github.com/zhang-pu/tblog
+## ⚠️ 升级提示
+- v1.3.5 之前保存的文章中，iframe 已被转义成 `&lt;iframe&gt;`，升级后需重新编辑保存才会生效。

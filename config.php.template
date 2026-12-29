@@ -1,0 +1,34 @@
+<?php
+/**
+ * TBlog Configuration Template
+ *
+ * 安装后请把此文件重命名为 config.php 并填入真实配置
+ * 或运行 /install.php 自动生成
+ */
+
+// 数据库
+define('DB_HOST', 'localhost');
+define('DB_PORT', 3306);
+define('DB_USER', 'tblog');
+define('DB_PASS', '');
+define('DB_NAME', 'tblog');
+define('DB_PREFIX', '');
+
+// 路径常量
+define('ROOT_PATH', __DIR__ . '/');
+define('INCLUDE_PATH', ROOT_PATH . 'include/');
+define('TEMPLATE_PATH', ROOT_PATH . 'templates/');
+
+// TBlog 版本
+define('TBLOG_VERSION', '1.3.3');
+define('TBLOG_RELEASE_DATE', '2026-08-07');
+define('TBLOG_RELEASE_NOTES', 'TBlog 1.3.3 — 网站安装路径可配置 + 安装向导支持 site_url');
+
+// 在线升级 API（官方 tblog.cn API）
+define('TBLOG_UPDATE_API', 'https://tblog.cn/api/update.php');
+
+// 注册码（留空 = 免费版；购买后填入即可解锁在线升级）
+define('free', // v1.3.1: 完全免费 '');
+
+// 时区
+date_default_timezone_set('Asia/Shanghai');

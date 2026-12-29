@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="800" viewBox="0 0 640 800">
+  <rect width="640" height="800" fill="#fef3c7"/>
+  <rect x="0" y="0" width="640" height="60" fill="#d97706"/>
+  <text x="20" y="38" font-family="serif" font-size="18" fill="#fff" font-weight="bold">🎨 Clay 主题</text>
+  <rect x="20" y="80" width="600" height="100" rx="4" fill="#fffbeb" stroke="#d97706"/>
+  <rect x="20" y="200" width="600" height="100" rx="4" fill="#fffbeb" stroke="#d97706"/>
+  <rect x="20" y="320" width="600" height="100" rx="4" fill="#fffbeb" stroke="#d97706"/>
+  <text x="40" y="110" font-family="serif" font-size="24" fill="#78350f" font-weight="bold">橘陶报刊风</text>
+  <text x="40" y="140" font-family="serif" font-size="14" fill="#92400e">衬线大字标题 + earth-tone 配色...</text>
+</svg>

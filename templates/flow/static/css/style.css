@@ -541,3 +541,83 @@ a:hover {
         grid-template-columns: 1fr;
     }
 }
+
+/* ============================================================
+   Sidebar - Random Posts Widget
+   ============================================================ */
+.random-post-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: flow-random;
+}
+
+.random-post-list li {
+    counter-increment: flow-random;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border, #e5e7eb);
+}
+
+.random-post-list li:last-child {
+    border-bottom: none;
+}
+
+.random-post-list li a {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: var(--text, #1f2937);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.random-post-list li a:hover {
+    color: var(--accent, #3b82f6);
+}
+
+.random-post-list li a::before {
+    content: counter(flow-random);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent, #3b82f6);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.random-post-list .random-title {
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+
+/* License badge in footer */
+.license-badge {
+    font-size: 13px;
+    opacity: 0.8;
+}
+.license-badge.licensed {
+    color: #27ae60;
+}
+.license-badge.unlicensed {
+    color: #e74c3c;
+}
+
+/* License banner at top */
+.license-banner {
+    background: #e74c3c;
+    color: #fff;
+    text-align: center;
+    padding: 8px 0;
+    font-size: 14px;
+    line-height: 1.5;
+}
+.license-banner a:hover {
+    text-decoration: underline !important;
+}

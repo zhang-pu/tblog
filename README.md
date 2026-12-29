@@ -1,188 +1,121 @@
-# TBlog
+# TBlog v1.3.0
 
-一个简洁、优雅的开源博客系统，基于 PHP + MySQL 开发。
+简洁优雅的 PHP 博客系统。基于 ThinkPHP 设计哲学，但保持单文件入口 + 无框架依赖。
 
-🌐 官网：https://tblog.cn
-💻 源码：https://github.com/zhang-pu/tblog
-📦 Releases：https://github.com/zhang-pu/tblog/releases
-📝 更新日志：[CHANGELOG.md](./CHANGELOG.md)
+集成 Web 安装向导（5 步）、在线升级、注册码机制。
 
----
+## 特性
 
-## ✨ 特性
+- 🎨 4 套主题：Flow（浅色瀑布流）/ Magine（深色报刊）/ Clay（橘陶报刊）/ Paper（横排信纸）
+- 📝 文章 / 分类 / 标签 / 评论 / 模板完整 CRUD
+- 🔍 SEO 友好：原生 URL 路由（?route=），sitemap.xml 支持
+- 🛡️ 安全：CSRF / XSS / bcrypt / SQL 注入防护
+- 📦 在线升级：自动检测 + 一键升级（需注册码）
+- 💾 数据库：MySQL / MariaDB
+- 🔧 PHP 7.4+ / 8.x 兼容
 
-- ✏️ 富文本编辑器，写作体验流畅
-- 🎨 两套主题可选（Flow 浅色 / Magine 深色）
-- 💬 评论系统，支持垃圾评论过滤
-- 📁 分类管理，文章归档
-- 🔐 安全防护：CSRF 防护、XSS 过滤、密码 bcrypt 哈希、评论速率限制
-- 📱 响应式布局，适配移动端
-- 🛠 轻量高效，无需复杂依赖
+## 安装
 
----
+### 方式一：Web 安装向导（🆕 推荐 v1.3.0+）
 
-## 📋 环境要求
+```bash
+# 1. 上传 source.zip 到服务器 web 目录
+unzip tblog-v1.3.0-source.zip -d /var/www/tblog
 
-- PHP >= 7.0（推荐 7.4 / 8.0+）
-- MySQL >= 5.6（推荐 5.7 / 8.0）
-- mysqli 扩展
-- PDO 扩展（可选）
+# 2. 浏览器访问 /install.php，按向导填数据库信息 + 管理员账号
+#    5 步：环境检测 → 数据库 → 站点+管理员 → 完成 → 结束
 
----
-
-## 🚀 快速安装
-
-### 方式一：向导安装（推荐）
-
-1. 解压源码，上传至网站目录
-2. 访问 `http://你的域名/install.php`
-3. 按提示填写数据库信息，完成安装
-4. 初始管理员账号：`admin` / `admin123`（安装后请立即修改）
-
-### 方式二：手动配置
-
-1. 创建数据库（例如 `tblog`）
-2. 导入 `install.sql` 建表
-3. 复制并重命名 `config.php.new` 为 `config.php`，填入数据库信息
-4. 通过 SQL 设置管理员密码哈希：
-
-```sql
-INSERT INTO settings (`key`, value) VALUES ('admin_user', 'admin');
-INSERT INTO settings (`key`, value) VALUES ('admin_hash', '$2y$10$YOUR_HASH_HERE');
+# 3. 安装完成后删除 install.php（安全）
+rm install.php
 ```
 
-生成哈希：PHP 执行 `echo password_hash('你的密码', PASSWORD_DEFAULT);`
+### 方式二：手动安装
 
----
+```bash
+# 1. 上传源码
+unzip tblog-v1.3.0-source.zip -d /var/www/tblog
+cd /var/www/tblog
 
-## 📁 目录结构
+# 2. 创建数据库 + 用户
+mysql -u root -p -e "CREATE DATABASE tblog CHARACTER SET utf8mb4;"
+mysql -u root -p -e "CREATE USER 'tblog'@'localhost' IDENTIFIED BY 'your_password';"
+mysql -u root -p -e "GRANT ALL ON tblog.* TO 'tblog'@'localhost';"
+
+# 3. 导入表结构
+mysql -u root -p tblog < install.sql
+
+# 4. 复制配置模板
+cp config.php.template config.php
+# 编辑 config.php 填入数据库密码
+
+# 5. 初始化管理员
+mysql -u root -p tblog -e "INSERT INTO settings (\`key\`, value) VALUES ('admin_hash', '\$(php -r \"echo password_hash('your_password', PASSWORD_DEFAULT);\")');"
+```
+
+## 目录结构
 
 ```
 tblog/
-├── admin/             管理后台
-│   ├── assets/        样式资源
-│   ├── category.php   分类管理
-│   ├── comment.php    评论管理
-│   ├── index.php      管理概览
-│   ├── login.php      登录页
-│   ├── logout.php     退出
-│   ├── post.php       文章管理
-│   └── settings.php   系统设置
-├── include/            核心类库
-│   ├── db.php         数据库连接 + 版本常量
-│   ├── router.php     URL 路由
-│   ├── function.common.php
-│   ├── function.post.php
-│   ├── function.category.php
-│   ├── function.comment.php
-│   └── HTMLPurifier.simple.php   HTML 净化
-├── static/            静态资源
-├── templates/         主题模板
-│   ├── flow/          Flow 主题（浅色）
-│   └── magine/        Magine 主题（深色）
-├── index.php          入口文件
-├── config.php.new     配置文件模板
-├── install.php        安装向导
-├── install.sql        数据库建表脚本
-├── CHANGELOG.md       更新日志
-├── README.md          本文件
-└── LICENSE            MIT 协议
+├── admin/                # 后台
+│   ├── assets/themes/    # 主题预览图
+│   ├── index.php         # 概览
+│   ├── post.php          # 文章管理
+│   ├── category.php      # 分类管理
+│   ├── comment.php       # 评论管理
+│   ├── settings.php      # 设置
+│   ├── themes.php        # 外观管理（新）
+│   └── upgrade.php       # 在线升级
+├── include/              # 公共函数
+├── templates/            # 主题
+│   ├── flow/
+│   ├── magine/
+│   ├── clay/
+│   └── paper/
+├── uploads/              # 用户上传
+├── config.php.template   # 配置模板
+├── install.sql           # 建表 SQL
+├── install.php           # 🆕 Web 安装向导（v1.3.0）
+└── index.php             # 前台入口
 ```
 
----
+## 升级
 
-## 🔐 管理后台
-
-访问 `http://你的域名/admin/`，使用安装时设置的管理员账号登录。
-
-> 忘记密码？使用 [reset.zip](https://tblog.cn/reset.zip) 工具一键重置。
-
----
-
-## 🎨 主题切换
-
-文章可独立选择模板（Flow / Magine），全站默认模板可在后台「设置」中修改。
-
----
-
-## 🔧 系统设置
-
-登录后台 → 「设置」可配置：
-
-- 站点名称 / 站点描述
-- 默认主题（flow / magine）
-- 每页文章数
-
----
-
-## 🐛 常见问题
-
-### 500 Internal Server Error
-- 检查 `config.php` 数据库配置
-- 确认 `config.php` 可写（安装时）
-- 查看 PHP 错误日志：`/var/log/php*-fpm.log`
-
-### 主题不生效
-- 硬刷新浏览器：`Ctrl+Shift+R` / `Cmd+Shift+R`
-- 清除 CDN/浏览器缓存
-
-### 性能优化
-- 启用 PHP OPcache
-- 用 CDN 缓存静态资源
-- 文章数 > 1000 时考虑分页
-
-详见 [FAQ 文档](https://tblog.cn/docs/faq.html)。
-
----
-
-## 📦 升级
+### 从 v1.1.3 升级
 
 ```bash
-# 1. 备份
-cp -r /www/wwwroot/your-blog /path/to/backup/
-
-# 2. 覆盖新文件（保留 config.php 和 uploads/）
-rsync -av --exclude='config.php' --exclude='uploads/' \
-      TBlog_v1.2.1/ /www/wwwroot/your-blog/
-
-# 3. 修复权限
-chown -R www:www /www/wwwroot/your-blog
+# 保留 config.php 和 uploads/，其余覆盖
+unzip -o tblog-v1.3.0-source.zip -d /var/www/tblog
+rm install.php  # 如果不需要重新安装
 ```
 
-完整更新日志：[CHANGELOG.md](./CHANGELOG.md)
+### 在线升级（v1.1.3+）
 
----
+1. 后台 → 外观（themes.php 上方）→ 检查更新
+2. 需 TBLOG_LICENSE_KEY（联系 tushan@mtab.cc）
 
-## 🛡 安全建议
+## 主题开发
 
-- 安装后立即删除 `install.php` 和 `install.sql`
-- 修改默认管理员密码为强密码（12 位以上）
-- 不要将 `config.php` 设为 777 权限（推荐 644）
-- 定期升级到最新版本
-- 启用 HTTPS（Let's Encrypt 免费）
+新增主题：在 `templates/` 下创建目录，按约定提供文件：
 
----
+```
+templates/your-theme/
+├── config.php     # 元数据
+├── header.php     # 头部
+├── footer.php     # 底部
+├── index.php      # 首页
+├── post.php       # 文章详情
+├── category.php   # 分类页
+├── archive.php    # 归档
+├── tag.php        # 标签
+└── static/css/style.css
+```
 
-## 🤝 贡献
+## 许可
 
-欢迎提交 Issue 和 Pull Request！
+MIT License
 
-- Bug 报告：https://github.com/zhang-pu/tblog/issues
-- 功能建议：https://github.com/zhang-pu/tblog/issues
-- 代码贡献：Fork → 修改 → Pull Request
+## 链接
 
----
-
-## 📄 开源协议
-
-MIT License - 详见 [LICENSE](./LICENSE)
-
----
-
-## 👨‍💻 作者
-
-**Zhang Pu** - [https://zhangpu.dev](https://zhangpu.dev)
-
----
-
-**TBlog** — 简洁而不简单。
+- 官网：https://tblog.cn
+- GitHub：https://github.com/zhang-pu/tblog
+- 作者：Zhang Pu

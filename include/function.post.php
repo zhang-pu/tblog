@@ -81,40 +81,56 @@ function get_post_by_id($id) {
     $stmt = $db->prepare("SELECT * FROM posts WHERE id = ?");
     $stmt->bind_param('i', $id);
     $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
-    return $row ?? [];
+    return $stmt->get_result()->fetch_assoc();
 }
 
 function create_post($data) {
     $db = get_db();
-    $stmt = $db->prepare("INSERT INTO posts (title, content, excerpt, slug, category_id, template, status) 
-                          VALUES (?, ?, ?, ?, ?, ?, ?)");
-    $stmt->bind_param('sssssss', 
-        $data['title'], 
-        $data['content'], 
-        $data['excerpt'], 
-        $data['slug'], 
-        $data['category_id'], 
-        $data['template'], 
-        $data['status']
+    $cover = $data['cover'] ?? '';
+    $stmt = $db->prepare("INSERT INTO posts (title, content, excerpt, slug, category_id, template, status, cover)
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+    $stmt->bind_param('ssssssss',
+        $data['title'],
+        $data['content'],
+        $data['excerpt'],
+        $data['slug'],
+        $data['category_id'],
+        $data['template'],
+        $data['status'],
+        $cover
     );
-    return $stmt->execute();
+    if (!$stmt->execute()) return false;
+    $post_id = $db->insert_id;
+    if (!empty($data['tags'])) {
+        require_once INCLUDE_PATH . 'function.tag.php';
+        $tags = is_array($data['tags']) ? $data['tags'] : array_filter(array_map('trim', explode(',', $data['tags'])));
+        attach_tags_to_post($post_id, $tags);
+    }
+    return $post_id;
 }
 
 function update_post($id, $data) {
     $db = get_db();
-    $stmt = $db->prepare("UPDATE posts SET title = ?, content = ?, excerpt = ?, slug = ?, category_id = ?, template = ?, status = ?, updated_at = NOW() WHERE id = ?");
-    $stmt->bind_param('sssssssi', 
-        $data['title'], 
-        $data['content'], 
-        $data['excerpt'], 
-        $data['slug'], 
-        $data['category_id'], 
-        $data['template'], 
+    $cover = $data['cover'] ?? '';
+    $stmt = $db->prepare("UPDATE posts SET title = ?, content = ?, excerpt = ?, slug = ?, category_id = ?, template = ?, status = ?, cover = ?, updated_at = NOW() WHERE id = ?");
+    $stmt->bind_param('ssssssssi',
+        $data['title'],
+        $data['content'],
+        $data['excerpt'],
+        $data['slug'],
+        $data['category_id'],
+        $data['template'],
         $data['status'],
+        $cover,
         $id
     );
-    return $stmt->execute();
+    $result = $stmt->execute();
+    if ($result && isset($data['tags'])) {
+        require_once INCLUDE_PATH . 'function.tag.php';
+        $tags = is_array($data['tags']) ? $data['tags'] : array_filter(array_map('trim', explode(',', $data['tags'])));
+        attach_tags_to_post($id, $tags);
+    }
+    return $result;
 }
 
 function delete_post($id) {
@@ -125,9 +141,7 @@ function delete_post($id) {
 }
 
 function generate_slug($title) {
-    $slug = preg_replace('/[^\x{4e00}-\x{9fa5}a-zA-Z0-9]+/u', '-', $title);
-    $slug = trim($slug, '-');
-    $slug = strtolower($slug);
+    $slug = sanitize_slug($title);
     return $slug ?: 'post-' . time();
 }
 
@@ -135,6 +149,19 @@ function get_recent_posts($limit = 5) {
     $db = get_db();
     $stmt = $db->prepare("SELECT id, title, slug, created_at FROM posts WHERE status = 'published' AND deleted_at IS NULL ORDER BY created_at DESC LIMIT ?");
     $stmt->bind_param('i', $limit);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+}
+
+function get_random_posts($limit = 10, $exclude_id = 0) {
+    $db = get_db();
+    if ($exclude_id > 0) {
+        $stmt = $db->prepare("SELECT p.id, p.title, p.slug, p.created_at, p.views, c.name AS category_name, c.slug AS category_slug FROM posts p LEFT JOIN categories c ON p.category_id = c.id WHERE p.status = 'published' AND p.deleted_at IS NULL AND p.id != ? ORDER BY RAND() LIMIT ?");
+        $stmt->bind_param('ii', $exclude_id, $limit);
+    } else {
+        $stmt = $db->prepare("SELECT p.id, p.title, p.slug, p.created_at, p.views, c.name AS category_name, c.slug AS category_slug FROM posts p LEFT JOIN categories c ON p.category_id = c.id WHERE p.status = 'published' AND p.deleted_at IS NULL ORDER BY RAND() LIMIT ?");
+        $stmt->bind_param('i', $limit);
+    }
     $stmt->execute();
     return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 }

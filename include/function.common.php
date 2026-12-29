@@ -3,16 +3,18 @@
  * Common Functions
  */
 
-function get_db() {
-    static $db = null;
-    if ($db === null) {
-        $db = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT);
-        if ($db->connect_error) {
-            die('数据库连接失败: ' . $db->connect_error);
+if (!function_exists("get_db")) {
+    function get_db() {
+        static $db = null;
+        if ($db === null) {
+            $db = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT);
+            if ($db->connect_error) {
+                die('数据库连接失败: ' . $db->connect_error);
+            }
+            $db->set_charset('utf8mb4');
         }
-        $db->set_charset('utf8mb4');
+        return $db;
     }
-    return $db;
 }
 
 // FIX 2026-12-29: 统一启动 session。原源码只有 upload/logout/upgrade 三处调了
@@ -26,8 +28,67 @@ function e($str) {
     return htmlspecialchars($str ?? '', ENT_QUOTES, 'UTF-8');
 }
 
+/**
+ * v1.3.5 起 TBlog 完全免费，此函数仅为向后兼容旧模板而保留。
+ * 旧模板里还在调用 is_licensed()，如果删掉会出现 undefined function 致命错误。
+ * 始终返回 true，页面不再显示未授权徽章。
+ */
+if (!function_exists('is_licensed')) {
+    function is_licensed() {
+        return true;
+    }
+}
+
+/**
+ * 清理 URL 别名（slug）
+ * - 去除首尾空白
+ * - 把内部空白 / 连续特殊字符统一替换成单个 - （兼容老数据里带空格的别名）
+ * - 保留中文、英文字母、数字、- 和 _
+ * - 小写（仅 ASCII 部分）
+ * 返回空字符串时调用方应 fallback 到 generate_slug(title)
+ */
+function sanitize_slug($slug) {
+    $slug = (string)$slug;
+    // 先把所有空白字符（含全角空格、Tab、换行）和 %20 / + 都转成普通空格
+    $slug = str_replace(['%20', '+'], ' ', $slug);
+    $slug = preg_replace('/\s/u', ' ', $slug);
+    $slug = trim($slug);
+    if ($slug === '') return '';
+    // 把非「中文 / 字母 / 数字 / - / _」的连续字符压缩成单个 - （包括空格）
+    $slug = preg_replace('/[^\x{4e00}-\x{9fa5}a-zA-Z0-9_-]+/u', '-', $slug);
+    // 把多个连续的 - 压缩成一个
+    $slug = preg_replace('/-+/u', '-', $slug);
+    $slug = trim($slug, '-');
+    // ASCII 部分小写
+    $slug = preg_replace_callback('/[A-Z]+/', function($m) { return strtolower($m[0]); }, $slug);
+    return $slug;
+}
+
+/**
+ * 输出到 URL 路径段时做编码，保证空格 / 中文 / 特殊字符能正常传输
+ * （对已经是合法 ASCII slug 的字符串没有副作用）
+ */
+function slug_url($slug) {
+    return rawurlencode((string)$slug);
+}
+
 function redirect($url) {
     header('Location: ' . $url);
+    exit;
+}
+
+/**
+ * 前台内容不存在时统一跳转到首页（不展示 404 文案）
+ * 用 302 临时跳转，避免搜索引擎把无效 URL 当成永久重定向。
+ */
+function redirect_home() {
+    if (!headers_sent()) {
+        header('Location: /', true, 302);
+    } else {
+        // 兜底：万一已经输出了内容，用 meta refresh + JS
+        echo '<meta http-equiv="refresh" content="0;url=/">';
+        echo '<script>location.replace("/");</script>';
+    }
     exit;
 }
 
@@ -54,7 +115,10 @@ function csrf_field() {
 
 function csrf_verify($method = 'POST') {
     if ($method === 'POST' || $method === 'BOTH') {
-        $token = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+        // POST 表单 / X-CSRF-Token 请求头 / GET 查询参数（仅 BOTH 模式下才认可 GET token）
+        $token = $_POST['csrf_token']
+            ?? $_SERVER['HTTP_X_CSRF_TOKEN']
+            ?? ($method === 'BOTH' ? ($_GET['csrf_token'] ?? '') : '');
         if (empty($token) || !hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
             http_response_code(403);
             echo 'CSRF token mismatch';
@@ -256,3 +320,5 @@ function get_site_url() {
     $script = dirname($_SERVER['SCRIPT_NAME'] ?? '');
     return rtrim($base . ($script === '/' || $script === '\\' ? '' : $script), '/');
 }
+
+

@@ -7,6 +7,7 @@ require_once INCLUDE_PATH . 'function.common.php';
 require_once INCLUDE_PATH . 'function.comment.php';
 
 auth_check();
+$site_name = get_setting('site_name', 'ZhangPu Blog');
 
 $message = '';
 
@@ -37,22 +38,23 @@ $comments = get_all_comments($status_filter);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>评论管理 - ZhangPu Blog</title>
+    <title>评论管理 - <?php echo e($site_name); ?></title>
     <link rel="stylesheet" href="assets/admin.css">
 </head>
 <body>
     <div class="admin-container">
         <aside class="sidebar">
-            <div class="logo">🌿 ZhangPu Blog</div>
+            <div class="logo">🌿 <?php echo e($site_name); ?></div>
             <nav>
                 <a href="index.php">📊 概览</a>
                 <a href="post.php">📝 文章管理</a>
                 <a href="category.php">📁 分类管理</a>
                 <a href="comment.php" class="active">💬 评论管理</a>
                 <a href="settings.php">⚙️ 设置</a>
+                <a href="themes.php">🎨 外观</a>
                 <a href="logout.php">🚪 退出</a>
-                <a href="../">👁️ 查看博客</a>
-            </nav>
+                <a href="../" target="_blank" rel="noopener">👁️ 查看博客 ↗</a>
+</nav>
         </aside>
         <main class="content">
             <div class="back-link">
@@ -84,7 +86,7 @@ $comments = get_all_comments($status_filter);
                 <tbody>
                     <?php foreach ($comments as $comment): ?>
                     <tr>
-                        <td><a href="../post/<?php echo e($comment['post_slug']); ?>" target="_blank"><?php echo e($comment['post_title']); ?></a></td>
+                        <td><a href="../post/<?php echo slug_url($comment['post_slug']); ?>" target="_blank"><?php echo e($comment['post_title']); ?></a></td>
                         <td>
                             <?php echo e($comment['author']); ?>
                             <?php if ($comment['email']): ?>

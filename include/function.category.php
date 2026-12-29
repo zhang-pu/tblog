@@ -22,8 +22,7 @@ function get_category_by_id($id) {
     $stmt = $db->prepare("SELECT * FROM categories WHERE id = ?");
     $stmt->bind_param('i', $id);
     $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
-    return $row ?? [];
+    return $stmt->get_result()->fetch_assoc();
 }
 
 function create_category($data) {

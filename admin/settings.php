@@ -35,8 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Site settings
         update_setting('site_name', trim($_POST['site_name'] ?? ''));
         update_setting('site_description', trim($_POST['site_description'] ?? ''));
-        update_setting('template', $_POST['template'] ?? 'flow');
-        update_setting('posts_per_page', max(1, intval($_POST['posts_per_page'] ?? 10)));
+update_setting('posts_per_page', max(1, intval($_POST['posts_per_page'] ?? 10)));
         $message = '<div class="success">设置已保存</div>';
     }
 }
@@ -53,22 +52,23 @@ $admin_user = get_admin_user();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>设置 - ZhangPu Blog</title>
+    <title>设置 - <?php echo e($site_name); ?></title>
     <link rel="stylesheet" href="assets/admin.css">
 </head>
 <body>
     <div class="admin-container">
         <aside class="sidebar">
-            <div class="logo">🌿 ZhangPu Blog</div>
+            <div class="logo">🌿 <?php echo e($site_name); ?></div>
             <nav>
                 <a href="index.php">📊 概览</a>
                 <a href="post.php">📝 文章管理</a>
                 <a href="category.php">📁 分类管理</a>
                 <a href="comment.php">💬 评论管理</a>
                 <a href="settings.php" class="active">⚙️ 设置</a>
+                <a href="themes.php">🎨 外观</a>
                 <a href="logout.php">🚪 退出</a>
-                <a href="../">👁️ 查看博客</a>
-            </nav>
+                <a href="../" target="_blank" rel="noopener">👁️ 查看博客 ↗</a>
+</nav>
         </aside>
         <main class="content">
             <div class="back-link">
@@ -110,13 +110,6 @@ $admin_user = get_admin_user();
                     <textarea name="site_description" id="site_description" rows="3"><?php echo e($site_description); ?></textarea>
                 </div>
 
-                <div class="form-group">
-                    <label for="template">默认模板</label>
-                    <select name="template" id="template">
-                        <option value="flow" <?php echo $template === 'flow' ? 'selected' : ''; ?>>Flow (浅色主题)</option>
-                        <option value="magine" <?php echo $template === 'magine' ? 'selected' : ''; ?>>Magine (深色主题)</option>
-                    </select>
-                </div>
 
                 <div class="form-group">
                     <label for="posts_per_page">每页文章数</label>
@@ -130,10 +123,6 @@ $admin_user = get_admin_user();
 
             <h2 style="margin-top: 40px;">系统信息</h2>
             <table class="table">
-                <tr>
-                    <td>TBlog 版本</td>
-                    <td><?php echo TBLOG_VERSION; ?></td>
-                </tr>
                 <tr>
                     <td>PHP 版本</td>
                     <td><?php echo PHP_VERSION; ?></td>

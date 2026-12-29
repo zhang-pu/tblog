@@ -6,7 +6,7 @@ function sanitize_html($html) {
     if (empty($html)) return '';
 
     // Step 1: Remove script, style, and dangerous tags via regex pre-clean
-    $html = preg_replace('#<(script|style|iframe|object|embed|form|input|button)[^>]*>.*?</\1>#is', '', $html);
+    $html = preg_replace('#<(script|style|object|embed|form|input|button)[^>]*>.*?</\1>#is', '', $html);
     $html = preg_replace('/<[^>]+\s+on\w+\s*=\s*["\'][^"\']*["\']/i', '', $html); // remove on* attributes
     $html = preg_replace('/<[^>]+\s+style\s*=\s*["\'][^"\']*["\']/i', '', $html); // remove style attrs
 
@@ -26,9 +26,11 @@ function sanitize_html($html) {
         'table','thead','tbody','tr','th','td',
         'hr','span',
         'div','section','article','header','footer',
+        'iframe',
     ];
     $allowed_attrs = [
         'href', 'target', 'src', 'alt', 'width', 'height', 'class', 'id',
+        'frameborder','border','marginwidth','marginheight','allow','allowfullscreen','loading','referrerpolicy',
     ];
 
     $xpath = new DOMXPath($dom);
@@ -61,13 +63,13 @@ function sanitize_html($html) {
         // Sanitize href/src URLs (allow only http/https/data)
         if ($el->hasAttribute('href')) {
             $href = $el->getAttribute('href');
-            if (!preg_match('#^https?://|mailto:|tel:|data:#i', $href)) {
+            if (!preg_match('#^https?://|mailto:|tel:|data:|^//#i', $href)) {
                 $el->removeAttribute('href');
             }
         }
         if ($el->hasAttribute('src')) {
             $src = $el->getAttribute('src');
-            if (!preg_match('#^https?://|data:#i', $src)) {
+            if (!preg_match('#^https?://|data:|^//#i', $src)) {
                 $el->removeAttribute('src');
             }
         }

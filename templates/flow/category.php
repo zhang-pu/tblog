@@ -11,17 +11,13 @@ $base_url = '';
 $slug = $_GET['slug'] ?? '';
 
 if (empty($slug)) {
-    http_response_code(404);
-    echo '分类不存在';
-    exit;
+    redirect_home();
 }
 
 $category = get_category_by_slug($slug);
 
 if (!$category) {
-    http_response_code(404);
-    echo '分类不存在';
-    exit;
+    redirect_home();
 }
 
 $page_title = $category['name'];
@@ -53,11 +49,16 @@ include __DIR__ . '/header.php';
     <?php else: ?>
     <?php foreach ($posts as $post): ?>
     <article class="post-card">
+        <?php if (!empty($post['cover'])): ?>
+        <a href="<?php echo $base_url; ?>post/<?php echo slug_url($post['slug']); ?>" class="post-card-cover">
+            <img src="<?php echo e($post['cover']); ?>" alt="<?php echo e($post['title']); ?>" loading="lazy">
+        </a>
+        <?php endif; ?>
         <div class="post-meta">
             <span class="post-date"><?php echo date('Y-m-d', strtotime($post['created_at'])); ?></span>
             <span class="post-views">👁 <?php echo $post['views']; ?></span>
         </div>
-        <h2 class="post-title"><a href="<?php echo $base_url; ?>post/<?php echo e($post['slug']); ?>"><?php echo e($post['title']); ?></a></h2>
+        <h2 class="post-title"><a href="<?php echo $base_url; ?>post/<?php echo slug_url($post['slug']); ?>"><?php echo e($post['title']); ?></a></h2>
         <?php if ($post['excerpt']): ?>
         <p class="post-excerpt"><?php echo e($post['excerpt']); ?></p>
         <?php endif; ?>
@@ -88,7 +89,7 @@ include __DIR__ . '/header.php';
         <ul class="category-list">
             <?php foreach ($categories as $cat): ?>
             <li>
-                <a href="<?php echo $base_url; ?>category/<?php echo e($cat['slug']); ?>" class="<?php echo $cat['id'] === $category['id'] ? 'active' : ''; ?>">
+                <a href="<?php echo $base_url; ?>category/<?php echo slug_url($cat['slug']); ?>" class="<?php echo $cat['id'] === $category['id'] ? 'active' : ''; ?>">
                     <span class="cat-name"><?php echo e($cat['name']); ?></span>
                     <span class="cat-count"><?php echo get_category_count($cat['id']); ?></span>
                 </a>
@@ -101,7 +102,7 @@ include __DIR__ . '/header.php';
         <h3>📝 最新文章</h3>
         <ul class="recent-list">
             <?php foreach ($recent_posts as $recent): ?>
-            <li><a href="<?php echo $base_url; ?>post/<?php echo e($recent['slug']); ?>"><?php echo e($recent['title']); ?></a></li>
+            <li><a href="<?php echo $base_url; ?>post/<?php echo slug_url($recent['slug']); ?>"><?php echo e($recent['title']); ?></a></li>
             <?php endforeach; ?>
         </ul>
     </div>

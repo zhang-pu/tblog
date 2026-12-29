@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>登录 - ZhangPu Blog 管理后台</title>
+    <title>登录 - <?php echo e($site_name); ?> 管理后台</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -111,7 +111,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
     <div class="login-box">
-        <h1>🌿 ZhangPu Blog 管理后台</h1>
+        <h1>🌿 <?php echo e($site_name); ?> 管理后台</h1>
         <?php if (!empty($error)): ?>
         <div class="error"><?php echo e($error); ?></div>
         <?php endif; ?>

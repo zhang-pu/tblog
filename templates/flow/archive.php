@@ -51,7 +51,7 @@ include __DIR__ . '/header.php';
                 <?php foreach ($posts as $post): ?>
                 <li>
                     <span class="archive-date"><?php echo date('m-d', strtotime($post['created_at'])); ?></span>
-                    <a href="<?php echo $base_url; ?>post/<?php echo e($post['slug']); ?>" class="archive-title"><?php echo e($post['title']); ?></a>
+                    <a href="<?php echo $base_url; ?>post/<?php echo slug_url($post['slug']); ?>" class="archive-title"><?php echo e($post['title']); ?></a>
                 </li>
                 <?php endforeach; ?>
             </ul>
@@ -72,7 +72,7 @@ include __DIR__ . '/header.php';
         <ul class="category-list">
             <?php foreach ($categories as $cat): ?>
             <li>
-                <a href="<?php echo $base_url; ?>category/<?php echo e($cat['slug']); ?>">
+                <a href="<?php echo $base_url; ?>category/<?php echo slug_url($cat['slug']); ?>">
                     <span class="cat-name"><?php echo e($cat['name']); ?></span>
                     <span class="cat-count"><?php echo get_category_count($cat['id']); ?></span>
                 </a>
@@ -85,7 +85,7 @@ include __DIR__ . '/header.php';
         <h3>📝 最新文章</h3>
         <ul class="recent-list">
             <?php foreach ($recent_posts as $recent): ?>
-            <li><a href="<?php echo $base_url; ?>post/<?php echo e($recent['slug']); ?>"><?php echo e($recent['title']); ?></a></li>
+            <li><a href="<?php echo $base_url; ?>post/<?php echo slug_url($recent['slug']); ?>"><?php echo e($recent['title']); ?></a></li>
             <?php endforeach; ?>
         </ul>
     </div>

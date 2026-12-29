@@ -7,8 +7,8 @@ require_once __DIR__ . '/../../config.php';
 require_once INCLUDE_PATH . 'function.common.php';
 require_once INCLUDE_PATH . 'function.category.php';
 
-$site_name = get_setting('site_name', '张璞博客');
-$site_description = get_setting('site_description', '一个简洁优雅的博客');
+$site_name = get_setting('site_name', 'TBlog');
+$site_description = get_setting('site_description', '一个简洁优雅的开源博客系统');
 $categories = get_categories();
 ?>
 <!DOCTYPE html>
@@ -22,10 +22,11 @@ $categories = get_categories();
     <link rel="stylesheet" href="<?php echo $base_url ?? ''; ?>templates/flow/static/css/style.css">
 </head>
 <body>
+
     <header class="site-header">
         <div class="container">
             <div class="header-inner">
-                <a href="<?php echo $base_url ?? ''; ?>" class="logo">🌿 <?php echo e($site_name); ?></a>
+                <a href="<?php echo $base_url ?? ''; ?>" class="logo"><?php echo e($site_name); ?></a>
                 <nav class="main-nav">
                     <a href="<?php echo $base_url ?? ''; ?>">首页</a>
                     <?php foreach ($categories as $cat): ?>

@@ -74,6 +74,13 @@ $themes_meta = [
         'author' => 'ZhangPu',
         'version' => '1.0',
     ],
+    'dengxia' => [
+        'name' => 'Dengxia',
+        'description' => '深色夜读风 · 墨青底 + 暖白字 + 灯笼橙 + 动态分类导航 + 阅读进度条',
+        'icon' => '🏮',
+        'author' => 'ZhangPu',
+        'version' => '1.0',
+    ],
 ];
 
 // 扫描 themes 目录真实存在的主题

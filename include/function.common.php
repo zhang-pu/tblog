@@ -15,6 +15,13 @@ function get_db() {
     return $db;
 }
 
+// FIX 2026-12-29: 统一启动 session。原源码只有 upload/logout/upgrade 三处调了
+// session_start()，登录页与后台页面没有 → CSRF token 无法跨请求保持，
+// 登录必报 "CSRF token mismatch"。（rengji.com 部署时踩到，v1.2.1~v1.3.7 均受影响）
+if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+    session_start();
+}
+
 function e($str) {
     return htmlspecialchars($str ?? '', ENT_QUOTES, 'UTF-8');
 }

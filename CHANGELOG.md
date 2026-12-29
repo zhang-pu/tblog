@@ -4,6 +4,17 @@
 
 ---
 
+## [未发布] - 2026-12-29
+
+### 🐛 Bug 修复
+
+- ✅ 修复后台登录报 `CSRF token mismatch`
+  - 原因：`session_start()` 只在 upload/logout/upgrade 三处调用，登录页与后台页面未启动 session，CSRF token 无法跨请求保持
+  - 修法：`include/function.common.php` 顶部统一 `session_start()`（幂等，带 headers_sent 守卫）
+  - 影响范围：v1.2.1 ~ v1.3.7 全部版本；rengji.com 部署时踩到
+
+---
+
 ## [v1.2.1] - 2026-06-03
 
 ### 🐛 Bug 修复

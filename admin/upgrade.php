@@ -34,8 +34,125 @@ if ($action === 'check') {
     handle_check();
 } elseif ($action === 'do') {
     handle_do();
+} elseif ($action === 'list') {
+    handle_list();
+} elseif ($action === 'rollback') {
+    handle_rollback();
 } else {
     echo json_encode(['success' => false, 'error' => '未知 action']);
+}
+
+/**
+ * v1.3.8: CSRF —— 宽容模式：带了 token 就必须对，没带先放行（兼容旧后台页面缓存）
+ */
+function csrf_gate() {
+    $token = $_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    $warn = false;
+    if ($token !== '' && !hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
+        echo json_encode(['success' => false, 'error' => 'CSRF token mismatch']);
+        exit;
+    }
+    if ($token === '') $warn = true;
+    return $warn;
+}
+
+/**
+ * v1.3.8: 从备份 zip 恢复代码（回滚）。与升级同样的保护名单，
+ * 只覆盖代码文件，不碰 config.php / uploads / backups / install.php
+ */
+function restore_from_zip($zip_path) {
+    $zip = new ZipArchive();
+    if ($zip->open($zip_path) !== true) return ['error' => '备份 zip 打不开'];
+    $tmp = sys_get_temp_dir() . '/tblog_rollback_' . bin2hex(random_bytes(4));
+    mkdir($tmp, 0755, true);
+    $zip->extractTo($tmp);
+    $zip->close();
+
+    $protected = ['config.php', 'uploads', 'backups', 'install.php'];
+    $copied = 0;
+    $iter = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($tmp, RecursiveDirectoryIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::SELF_FIRST
+    );
+    foreach ($iter as $file) {
+        $rel = substr($file->getPathname(), strlen($tmp) + 1);
+        $skip = false;
+        foreach ($protected as $p) {
+            if ($rel === $p || strpos($rel, $p . '/') === 0 || strpos($rel, $p . '\\') === 0) {
+                $skip = true; break;
+            }
+        }
+        if ($skip) continue;
+        $dest = ROOT_PATH . str_replace('\\', '/', $rel);
+        if ($file->isDir()) {
+            if (!is_dir($dest)) mkdir($dest, 0755, true);
+        } else {
+            $dest_dir = dirname($dest);
+            if (!is_dir($dest_dir)) mkdir($dest_dir, 0755, true);
+            copy($file->getPathname(), $dest);
+            $copied++;
+        }
+    }
+    rrmdir($tmp);
+    return ['copied' => $copied];
+}
+
+/**
+ * v1.3.8: 列出 backups/ 里的备份
+ */
+function handle_list() {
+    $dir = ROOT_PATH . 'backups/';
+    $out = [];
+    if (is_dir($dir)) {
+        foreach (scandir($dir) as $f) {
+            if (substr($f, -4) !== '.zip' || $f[0] === '.') continue;
+            $out[] = [
+                'file' => $f,
+                'size' => filesize($dir . $f),
+                'time' => date('Y-m-d H:i:s', filemtime($dir . $f)),
+            ];
+        }
+        usort($out, fn($a, $b) => strcmp($b['time'], $a['time']));
+    }
+    echo json_encode(['success' => true, 'backups' => $out]);
+}
+
+/**
+ * v1.3.8: 回滚到指定备份
+ */
+function handle_rollback() {
+    $warn = csrf_gate();
+    $file = basename($_POST['file'] ?? $_GET['file'] ?? '');
+    if ($file === '' || !preg_match('/^backup_.+\.zip$/', $file)) {
+        echo json_encode(['success' => false, 'error' => '参数 file 不合法（只允许 backups/backup_*.zip）']);
+        return;
+    }
+    $zip_path = ROOT_PATH . 'backups/' . $file;
+    if (!is_file($zip_path)) {
+        echo json_encode(['success' => false, 'error' => '备份不存在: ' . $file]);
+        return;
+    }
+    $first4 = file_get_contents($zip_path, false, null, 0, 4);
+    if ($first4 !== "PK\x03\x04") {
+        echo json_encode(['success' => false, 'error' => '备份文件损坏（不是 zip）']);
+        return;
+    }
+    // 回滚前先把“现状”备一份，回滚错了还能回来
+    $safety = ROOT_PATH . 'backups/backup_prerollback_' . date('Ymd_His') . '.zip';
+    backup_code($safety);
+
+    $r = restore_from_zip($zip_path);
+    if (isset($r['error'])) {
+        echo json_encode(['success' => false, 'error' => $r['error']]);
+        return;
+    }
+    echo json_encode([
+        'success' => true,
+        'rolled_back_to' => $file,
+        'files_copied' => $r['copied'],
+        'csrf_warn' => $warn,
+        'message' => '已回滚（' . $r['copied'] . " 个文件），回滚前的现状存在 backup_prerollback_*.zip。请刷新页面。",
+    ]);
 }
 
 /**
@@ -110,6 +227,7 @@ function handle_check() {
  */
 function handle_do() {
 
+    $csrf_warn = csrf_gate();
 
     // 检查 PHP 扩展
     if (!class_exists('ZipArchive')) {
@@ -227,40 +345,58 @@ function handle_do() {
         }
     }
 
-    // 6. 更新 include/version.php 中的 TBLOG_VERSION (v1.3.3+ 版本号存这里)
+    // 6. 更新 include/version.php（v1.3.8 起版本号唯一来源）
     $ver_file = INCLUDE_PATH . 'version.php';
     if (is_writable($ver_file)) {
-        $notes = str_replace("'", "\'", $info['notes'] ?? '');
+        $notes = str_replace("\\", "\\\\", str_replace("'", "\\'", $info['notes'] ?? ''));
         $ver  = "<?php\n";
-        $ver .= "define('TBLOG_VERSION', '" . $info['version'] . "');\n";
-        $ver .= "define('TBLOG_RELEASE_DATE', '" . date('Y-m-d') . "');\n";
-        $ver .= "define('TBLOG_RELEASE_NOTES', '" . $notes . "');\n";
+        $ver .= "/**\n * TBlog 版本号 —— 单一事实来源 (v1.3.8 起)\n * 由后台在线升级器自动维护\n */\n";
+        $ver .= "if (!defined('TBLOG_VERSION'))       define('TBLOG_VERSION', '" . $info['version'] . "');\n";
+        $ver .= "if (!defined('TBLOG_RELEASE_DATE'))  define('TBLOG_RELEASE_DATE', '" . date('Y-m-d') . "');\n";
+        $ver .= "if (!defined('TBLOG_RELEASE_NOTES')) define('TBLOG_RELEASE_NOTES', '" . $notes . "');\n";
         @file_put_contents($ver_file, $ver);
     }
-    // 兼容旧版本：config.php 里若有 TBLOG_VERSION 也更新
+    // v1.3.8: 清除 config.php 里的遗留版本常量（单一来源归 version.php）；
+    // 兜底：version.php 不可写时才退回更新 config 里的旧常量
     $cfg_path = ROOT_PATH . 'config.php';
     if (is_writable($cfg_path)) {
         $cfg = file_get_contents($cfg_path);
-        $cfg = preg_replace(
-            '/define\(\'TBLOG_VERSION\',\s*\'[^\']*\'\);/',
-            "define('TBLOG_VERSION', '" . $info['version'] . "');",
-            $cfg, 1, $cnt
+        $cleaned = preg_replace(
+            "/define\('TBLOG_(VERSION|RELEASE_DATE|RELEASE_NOTES)'[^\n]*\);[^\n]*\n/",
+            '', $cfg, -1, $cnt
         );
-        if ($cnt) @file_put_contents($cfg_path, $cfg);
+        if ($cnt) {
+            @file_put_contents($cfg_path, $cleaned);
+        } elseif (!is_writable($ver_file)) {
+            $cleaned2 = preg_replace(
+                "/define\('TBLOG_VERSION',\s*'[^\']*'\);/",
+                "define('TBLOG_VERSION', '" . $info['version'] . "');",
+                $cfg, 1, $cnt2
+            );
+            if ($cnt2) @file_put_contents($cfg_path, $cleaned2);
+        }
     }
 
-    // 7. 清理
+    // 7. v1.3.8: 升级后校验 —— 确认新版本号真的写进了 version.php
+    $verified = false;
+    $ver_check = INCLUDE_PATH . 'version.php';
+    if (is_file($ver_check)) {
+        $verified = str_contains(file_get_contents($ver_check), "'" . $info['version'] . "'");
+    }
+
+    // 8. 清理
     rrmdir($tmp_extract);
 
     echo json_encode([
         'success' => true,
         'new_version' => $info['version'],
         'files_copied' => $copied,
+        'version_verified' => $verified,
         'backup_file' => basename($backup_file),
-        'message' => "升级完成，共更新 {$copied} 个文件。请刷新页面。",
+        'message' => "升级完成，共更新 {$copied} 个文件。请刷新页面。"
+            . ($verified ? '' : ' ⚠ 版本号未确认写入，请手动核对 include/version.php。'),
     ]);
 }
-
 /**
  * 备份当前代码到 zip
  * 排除 config.php（用户配置）/ uploads/（用户图片）/ backups/

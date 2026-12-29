@@ -3,6 +3,12 @@
  * Common Functions
  */
 
+// v1.3.8: 版本号单一事实来源 —— 每次请求尽早加载 include/version.php
+// （旧版 config.php 若还定义着 TBLOG_VERSION，升级器会自动清除）
+if (defined('INCLUDE_PATH') && is_file(INCLUDE_PATH . 'version.php')) {
+    require_once INCLUDE_PATH . 'version.php';
+}
+
 if (!function_exists("get_db")) {
     function get_db() {
         static $db = null;

@@ -2,6 +2,26 @@
 
 ---
 
+## [v1.3.8] - 2026-12-29
+
+### ✨ 升级系统完善
+
+- ✅ **版本号单一事实来源**：统一以 `include/version.php` 为准（带 defined 守卫）
+  - `install.php` / `config.php.template` 不再把写死的版本常量写进 config.php（此前向导硬编码 1.3.5，新装的站永远显示假升级提示）
+  - 升级器升级后自动清除 config.php 里的遗留版本常量
+  - `function.common.php` 每次请求统一加载 version.php
+- ✅ **备份回滚**：新增 `upgrade.php?action=list`（列出 backups/）与 `action=rollback`（从指定备份恢复；回滚前自动先备一份现状 `backup_prerollback_*.zip`）
+- ✅ **升级后校验**：确认新版本号真的写进了 version.php，未写入则在响应里警告
+- ✅ **CSRF**：`action=do/rollback` 带 token 即校验（宽容模式，兼容旧页面缓存）；后台横幅改发 `X-CSRF-Token` 头
+- ✅ **子目录安装支持**：横幅 JS 从硬编码 `/admin/upgrade.php` 改为相对路径
+- 🐛 修 `config.php.template` 里的坏语法行（`define('free', // ...');`）
+
+---
+
+## [v1.3.7] - 2026-08-19
+
+---
+
 ## [未发布] - 2026-12-29
 
 ### 🐛 Bug 修复

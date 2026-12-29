@@ -20,15 +20,14 @@ define('INCLUDE_PATH', ROOT_PATH . 'include/');
 define('TEMPLATE_PATH', ROOT_PATH . 'templates/');
 
 // TBlog 版本
-define('TBLOG_VERSION', '1.3.3');
-define('TBLOG_RELEASE_DATE', '2026-08-07');
-define('TBLOG_RELEASE_NOTES', 'TBlog 1.3.3 — 网站安装路径可配置 + 安装向导支持 site_url');
+// v1.3.8: 版本常量不再写进 config.php，单一来源见 include/version.php
+// （后台在线升级器会维护 include/version.php）
 
 // 在线升级 API（官方 tblog.cn API）
 define('TBLOG_UPDATE_API', 'https://tblog.cn/api/update.php');
 
-// 注册码（留空 = 免费版；购买后填入即可解锁在线升级）
-define('free', // v1.3.1: 完全免费 '');
+// 注册码（v1.3.5 起 TBlog 完全免费，此常量仅旧模板兼容用）
+define('TBLOG_LICENSE_KEY', '');
 
 // 时区
 date_default_timezone_set('Asia/Shanghai');

@@ -21,6 +21,7 @@ $recent_posts = get_posts(1, 5);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?php echo $_SESSION['csrf_token'] ?? ''; ?>">
     <title>管理后台 - <?php echo e($site_name); ?></title>
     <link rel="stylesheet" href="assets/admin.css">
 </head>
@@ -131,8 +132,8 @@ $recent_posts = get_posts(1, 5);
         
         let updateInfo = null;
         
-        // 检查更新
-        fetch('/admin/upgrade.php?action=check')
+        // 检查更新（v1.3.8: 相对路径，支持子目录安装）
+        fetch('upgrade.php?action=check')
             .then(r => r.json())
             .then(data => {
                 if (!data.success) {
@@ -169,7 +170,10 @@ $recent_posts = get_posts(1, 5);
             upgradeBtn.disabled = true;
             upgradeBtn.innerHTML = '⏳ 升级中...';
             
-            fetch('/admin/upgrade.php?action=do', { method: 'POST' })
+            fetch('upgrade.php?action=do', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': document.querySelector('meta[name=csrf-token]').content }
+            })
                 .then(r => r.json())
                 .then(data => {
                     if (data.success) {
